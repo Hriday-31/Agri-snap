@@ -1,45 +1,78 @@
-# AgroSnap
+# AgroSnap | Containerized Application Architecture
 
-Cross-platform mobile app for crop disease detection (React Native + Django + TensorFlow + Rasa + Postgres), containerized with Docker for AWS.
+Docker Compose configuration and Windows setup scripts for a planned crop disease detection platform using React Native, Django, TensorFlow, Rasa and PostgreSQL.
 
-## Services
-- Django API (TensorFlow inference, JWT auth)
-- Postgres
-- Rasa chatbot (REST API)
-- Expo (React Native) dev server
+> **Repository status:** This public repository currently contains the orchestration configuration and launch scripts, not the full backend, frontend, chatbot or model files. The architecture and deployment instructions below describe the intended application. A complete build requires those additional components.
 
-## Quick start
+## Architecture
+
+```mermaid
+flowchart LR
+    U[React Native / Expo] --> B[Django API]
+    U --> R[Rasa chatbot]
+    B --> M[TensorFlow model]
+    B --> D[(PostgreSQL)]
+```
+
+| Service | Intended role | Local port |
+| --- | --- | --- |
+| Frontend | React Native / Expo development server | 19000–19002 |
+| Backend | Django API, JWT authentication and model inference | 8000 |
+| Database | PostgreSQL 15 with persistent Docker volume | 5432 |
+| Chatbot | Rasa REST API | 5005 |
+
+The Compose file defines a database health check, backend startup dependency, persistent volumes for data, media and model files, and separate service containers.
+
+## Local development setup
+
+### Prerequisites
+
+- Python 3.10+, Node.js, Docker and Docker Compose
+- A `backend/` directory containing the Django application, Dockerfile, model (`model/model.h5` or configured model path) and `.env`
+- A `frontend/` directory containing the Expo application and Dockerfile
+- A `rasa/` directory containing the chatbot configuration and trained model
+
+These application directories are not included in this public snapshot. Once available, configure environment variables and use a local development database.
 
 ### Windows
-1. Run `setup.bat` or `.\setup.ps1` to check if all required tools are installed
-2. Create model file at `backend/model/model.h5` (or set `MODEL_PATH` in env)
-3. Create `.env` in `backend/` if overriding defaults
-4. Run `start.bat` or `.\start.ps1` to build and start all services
-5. Run `stop.bat` or `.\stop.ps1` to stop all services
 
-### Linux/macOS
-1. Create model file at `backend/model/model.h5` (or set `MODEL_PATH` in env)
-2. Create `.env` in `backend/` if overriding defaults
-3. Build and start:
+```powershell
+.\setup.ps1
+.\start.ps1
+```
+
+Use `.\stop.ps1` to stop the services. Batch equivalents are also provided: `setup.bat`, `start.bat`, and `stop.bat`.
+
+### Linux / macOS
 
 ```bash
 docker compose up --build
 ```
 
-API: `http://localhost:8000/api`
-Rasa: `http://localhost:5005`
-Expo: open the QR code printed in logs.
+- Intended API: `http://localhost:8000/api`
+- Intended Rasa endpoint: `http://localhost:5005`
+- Expo development: use the QR code printed in the logs
 
-## API endpoints
-- POST `/api/auth/register/` { username, password }
-- POST `/api/auth/token/` { username, password }
-- POST `/api/predict/` multipart form-data `image`
-- GET `/api/reports/`
+For LAN device testing, configure `EXPO_PUBLIC_API_URL` and restrict CORS to the required origins.
 
-## Frontend configuration
-The app points to `http://localhost:8000/api` by default. For device testing on LAN, set `EXPO_PUBLIC_API_URL` and adjust CORS.
+## Planned API
 
-## Deployment (AWS)
-- Use the provided `docker-compose.yml` or convert to ECS task definitions.
-- Add a load balancer for the backend and Rasa services.
-- Use RDS Postgres. 
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/auth/register/` | User registration |
+| POST | `/api/auth/token/` | Authentication token |
+| POST | `/api/predict/` | Image inference (multipart form-data: image) |
+| GET | `/api/reports/` | Retrieve reports |
+
+## Cloud deployment plan (AWS)
+
+The Compose configuration is a local-development starting point. A production architecture could use ECS for application services, an Application Load Balancer, and RDS PostgreSQL. No live AWS deployment is claimed by this repository.
+
+Before production deployment:
+- Replace development credentials with managed secrets and never commit `.env`.
+- Use a production application server, restrict network exposure and CORS, and disable debug mode.
+- Configure HTTPS, logging, health checks, and backups.
+
+## Engineering focus
+
+Multi-service container orchestration, application configuration, service dependencies, persistent storage and cloud deployment planning.
